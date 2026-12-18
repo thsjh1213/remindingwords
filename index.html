@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TEPS 단어장</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lucide-static/0.263.1/lucide.min.js"></script>
+<style>
+  * { font-family: 'Noto Sans KR', sans-serif; }
+  .font-display { font-family: 'Poppins', 'Noto Sans KR', sans-serif; }
+  body { background: #F7F5F0; }
+  .card-scene { perspective: 1200px; }
+  .card-flip {
+    position: relative; width: 100%; min-height: 340px;
+    transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(.4,.2,.2,1);
+  }
+  .card-flip.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    border-radius: 20px; display: flex; flex-direction: column;
+  }
+  .card-back { transform: rotateY(180deg); }
+  .heart-active { color: #D8375A; }
+  .heart-inactive { color: #D8D5CC; }
+  ::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body class="min-h-screen">
+<div id="app" class="max-w-md mx-auto min-h-screen bg-[#F7F5F0] pb-10"></div>
+
+<script>
+const STORAGE_KEY = "teps-vocab-state-v1";
+const NEW_CARDS_PER_DAY = 20;
+
+const UNIT01_WORDS = [
+  ["tally","tally the votes","/ˈtæli/","기록하다, 집계하다, 일치하다","The clerk began to tally the votes after the poll closed.","서기는 투표가 끝난 뒤 표를 집계하기 시작했다."],
+  ["suspend","suspend a license","/səˈspend/","(일시) 중지하다, 정직시키다, 매달다","The board voted to suspend his license for a month.","이사회는 그의 면허를 한 달간 정지시키기로 표결했다."],
+  ["evacuate","evacuate the building","/ɪˈvækjueɪt/","비우다, 소개하다, 대피시키다","Residents were told to evacuate the building immediately.","주민들은 즉시 건물을 대피하라는 지시를 받았다."],
+  ["evacuation","mass evacuation","/ɪˌvækjuˈeɪʃən/","대피","The mass evacuation began just hours before the storm hit.","대규모 대피는 폭풍이 닥치기 불과 몇 시간 전에 시작됐다."],
+  ["convert","convert into cash","/kənˈvɜːrt/","전환하다, 개조하다, 개종하다","The firm plans to convert the warehouse into offices.","그 회사는 창고를 사무실로 개조할 계획이다."],
+  ["induce","induce labor","/ɪnˈdjuːs/","일으키다, 야기하다, 권유하다, 귀납하다","The drug is known to induce drowsiness in some patients.","그 약은 일부 환자에게 졸음을 유발하는 것으로 알려져 있다."],
+  ["exaggerate","exaggerate the risk","/ɪɡˈzædʒəreɪt/","과장하다","Critics say the report tends to exaggerate the risks.","비평가들은 그 보고서가 위험을 과장하는 경향이 있다고 말한다."],
+  ["exceed","exceed expectations","/ɪkˈsiːd/","넘다, 초과하다","Sales this quarter exceeded expectations by a wide margin.","이번 분기 매출은 예상치를 크게 초과했다."],
+  ["diagnose","diagnose a disease","/ˈdaɪəɡnoʊz/","진단하다","Doctors were finally able to diagnose the rare disease.","의사들은 마침내 그 희귀병을 진단할 수 있었다."],
+  ["serve","serve on a committee","/sɜːrv/","대접하다, 봉사하다, 모시다","She has served on the city council for a decade.","그녀는 십 년간 시의회에서 일해왔다."],
+  ["serve as","serve as chairman","/sɜːrv æz/","~의 역할을 하다","He will serve as chairman until a successor is named.","그는 후임자가 지명될 때까지 의장직을 맡을 것이다."],
+  ["serving","one serving of rice","/ˈsɜːrvɪŋ/","1인분, 한 그릇","A serving of rice contains more calories than most think.","밥 한 그릇은 사람들 생각보다 칼로리가 높다."],
+  ["preserve","preserve the ecosystem","/prɪˈzɜːrv/","저장하다, 보존하다, 유지하다","The law aims to preserve the local ecosystem.","그 법은 지역 생태계를 보존하는 것을 목표로 한다."],
+  ["preservation","historic preservation","/ˌprezərˈveɪʃən/","저장, 보존","The society is devoted to the preservation of old buildings.","그 협회는 오래된 건물의 보존에 헌신하고 있다."],
+  ["preservative","chemical preservative","/prɪˈzɜːrvətɪv/","방부제","The label lists no artificial preservative in the product.","라벨에는 그 제품에 인공 방부제가 없다고 적혀 있다."],
+  ["represent","represent the company","/ˌreprɪˈzent/","나타내다, 의미하다, 대신하다","She will represent the company at the trade summit.","그녀는 무역 정상회의에서 회사를 대표할 것이다."],
+  ["representation","fair representation","/ˌreprɪzenˈteɪʃən/","표현, 설명, 대표","The chart offers a clear representation of the trend.","그 도표는 추세를 명확하게 나타낸다."],
+  ["representative","sales representative","/ˌreprɪˈzentətɪv/","대표자, 사원 / 대표하는","A sales representative called to confirm the order.","한 영업 사원이 주문을 확인하려고 전화했다."],
+  ["procrastinate","procrastinate on homework","/proʊˈkræstɪneɪt/","늑장부리다","Students often procrastinate on assignments until the last night.","학생들은 흔히 마지막 날 밤까지 과제를 미룬다."],
+  ["procrastination","chronic procrastination","/proʊˌkræstɪˈneɪʃən/","미루는 버릇","Chronic procrastination can hurt academic performance over time.","만성적인 미루는 버릇은 시간이 지나면 학업 성과를 해칠 수 있다."],
+  ["recall","recall the vehicles","/rɪˈkɔːl/","기억하다, (하자 있는 제품을) 회수하다 / (결함 제품의) 회수","The company had to recall thousands of faulty vehicles.","그 회사는 결함이 있는 차량 수천 대를 회수해야 했다."],
+  ["grumble","grumble about the delay","/ˈɡrʌmbəl/","투덜대다, 불평하다","Passengers began to grumble about the long delay.","승객들은 긴 지연에 대해 투덜대기 시작했다."],
+  ["urge","urge caution","/ɜːrdʒ/","권유하다, 촉구하다 / 충동","Officials urge caution when driving on icy roads.","당국은 빙판길 운전 시 주의를 촉구한다."],
+  ["urgent","an urgent matter","/ˈɜːrdʒənt/","긴급한","She left the meeting to attend to an urgent matter.","그녀는 긴급한 일을 처리하러 회의를 나갔다."],
+  ["urgency","a sense of urgency","/ˈɜːrdʒənsi/","긴급","The report conveys a strong sense of urgency.","그 보고서는 강한 긴급함을 전달한다."],
+  ["crave","crave attention","/kreɪv/","갈망하다, 강하게 원하다","Toddlers often crave constant attention from adults.","유아들은 흔히 어른들의 지속적인 관심을 갈망한다."],
+  ["craving","a craving for sweets","/ˈkreɪvɪŋ/","갈망","She had a sudden craving for something sweet.","그녀는 갑자기 단것이 먹고 싶어졌다."],
+  ["regulate","regulate the market","/ˈreɡjuleɪt/","규제하다, 통제하다, 조절하다","The agency was created to regulate the financial market.","그 기관은 금융 시장을 규제하기 위해 만들어졌다."],
+  ["regulation","government regulation","/ˌreɡjuˈleɪʃən/","조절, (정부) 규제","New government regulation will take effect next month.","새로운 정부 규제가 다음 달 발효될 것이다."],
+  ["rules and regulations","company rules and regulations","/ruːlz ænd ˌreɡjuˈleɪʃənz/","규정","All staff must follow the company rules and regulations.","전 직원은 회사 규정을 따라야 한다."],
+  ["domesticate","domesticate wild animals","/dəˈmestɪkeɪt/","길들이다","Humans began to domesticate wild animals thousands of years ago.","인류는 수천 년 전 야생 동물을 길들이기 시작했다."],
+  ["domestication","the domestication of dogs","/dəˌmestɪˈkeɪʃən/","길들이기","The domestication of dogs dates back many millennia.","개의 길들이기는 수천 년 전으로 거슬러 올라간다."],
+  ["domestic","domestic policy","/dəˈmestɪk/","국내의, 가정의","The president focused his speech on domestic policy.","대통령은 연설에서 국내 정책에 초점을 맞췄다."],
+  ["savor","savor the moment","/ˈseɪvər/","음미하다, 감상하다","He paused to savor the moment before the announcement.","그는 발표 전 그 순간을 음미하려고 잠시 멈췄다."],
+  ["savory","a savory dish","/ˈseɪvəri/","맛 좋은","The restaurant is known for its savory dishes.","그 식당은 맛 좋은 요리로 유명하다."],
+  ["savor the flavor","savor the flavor of the dish","/ˈseɪvər ðə ˈfleɪvər/","맛을 음미하다","Take a moment to savor the flavor of the tea.","잠시 시간을 내어 그 차의 맛을 음미해보라."],
+  ["compromise","reach a compromise","/ˈkɑːmprəmaɪz/","타협하다, 위태롭게 하다","The two sides finally reached a compromise late at night.","양측은 밤늦게 마침내 타협에 이르렀다."],
+  ["hail","hail a taxi","/heɪl/","부르다, 환호하다","Critics hailed the film as a masterpiece.","비평가들은 그 영화를 걸작이라며 환호했다."],
+  ["deviate","deviate from the plan","/ˈdiːvieɪt/","벗어나다, 이탈하다","The pilot had to deviate from the original flight path.","조종사는 원래 비행 경로에서 벗어나야 했다."],
+  ["deviated","a deviated route","/ˈdiːvieɪtɪd/","빗나간, 탈선한","The bus took a deviated route due to construction.","그 버스는 공사 때문에 우회 경로로 갔다."],
+  ["measure","take measures","/ˈmeʒər/","측정하다 / 조치, 수단","The government took strict measures to curb inflation.","정부는 인플레이션을 억제하기 위해 엄격한 조치를 취했다."],
+  ["measurement","precise measurement","/ˈmeʒərmənt/","측정","Precise measurement is essential in this experiment.","이 실험에서는 정밀한 측정이 필수적이다."],
+  ["measurable","a measurable improvement","/ˈmeʒərəbəl/","측정 가능한","The new method produced a measurable improvement in output.","새로운 방법은 산출량에서 측정 가능한 향상을 가져왔다."],
+  ["precede","precede the ceremony","/prɪˈsiːd/","~보다 앞서 발생하다","A short speech will precede the award ceremony.","짧은 연설이 시상식에 앞서 있을 것이다."],
+  ["precedence","take precedence","/ˈpresɪdəns/","우선, 선행","Safety concerns should take precedence over cost.","안전 문제가 비용보다 우선되어야 한다."],
+  ["precedent","set a precedent","/ˈpresɪdənt/","선례, 전례","The ruling set a legal precedent for future cases.","그 판결은 향후 사건들에 대한 법적 선례를 세웠다."],
+  ["interrupt","interrupt the speaker","/ˌɪntəˈrʌpt/","가로막다, 저지하다, 중단시키다","Please don't interrupt the speaker during the presentation.","발표 중에는 발표자의 말을 끊지 마시오."],
+  ["fluctuate","fluctuate wildly","/ˈflʌktʃueɪt/","요동치다, 오르내리다, 불안정하다","Oil prices have continued to fluctuate this year.","유가는 올해 계속 요동쳐 왔다."],
+  ["fluctuation","price fluctuation","/ˌflʌktʃuˈeɪʃən/","변동","Investors are wary of price fluctuation in the currency market.","투자자들은 외환 시장의 가격 변동을 경계하고 있다."],
+  ["prolong","prolong the discussion","/prəˈlɔːŋ/","연장하다, 늘이다","Neither side wanted to prolong the discussion any further.","양측 모두 논의를 더 이상 연장하고 싶어 하지 않았다."],
+  ["prolonged","a prolonged drought","/prəˈlɔːŋd/","연장된","The region suffered a prolonged drought last summer.","그 지역은 작년 여름 장기간의 가뭄을 겪었다."],
+  ["compile","compile a report","/kəmˈpaɪl/","(자료를) 수집하다, 편찬하다","Researchers spent months compiling data for the report.","연구자들은 보고서를 위한 자료를 수집하는 데 수개월을 보냈다."],
+  ["compilation","a compilation of essays","/ˌkɑːmpəˈleɪʃən/","편찬, 편찬물","The book is a compilation of essays by young writers.","그 책은 젊은 작가들의 에세이 모음집이다."],
+  ["concentrate","concentrate on studying","/ˈkɑːnsəntreɪt/","집중하다 / 농축액","It's hard to concentrate on studying with all this noise.","이 소음 속에서 공부에 집중하기는 어렵다."],
+  ["concentration","lack of concentration","/ˌkɑːnsənˈtreɪʃən/","집중","A lack of concentration led to several careless mistakes.","집중력 부족이 몇 가지 부주의한 실수로 이어졌다."],
+  ["concentrated","concentrated effort","/ˈkɑːnsəntreɪtɪd/","집중적인, 농축된","The team made a concentrated effort to meet the deadline.","팀은 마감 기한을 맞추기 위해 집중적인 노력을 기울였다."],
+  ["attach","attach a file","/əˈtætʃ/","첨부하다, 붙이다","Please attach a file with your updated resume.","최신 이력서 파일을 첨부해 주십시오."],
+  ["attachment","emotional attachment","/əˈtætʃmənt/","첨부자료, 부착물","She developed a strong emotional attachment to the old house.","그녀는 그 오래된 집에 강한 애착을 갖게 되었다."],
+  ["attached","the attached document","/əˈtætʃt/","첨부된","Please review the attached document before the meeting.","회의 전에 첨부된 문서를 검토해 주십시오."],
+  ["consolidate","consolidate power","/kənˈsɑːlɪdeɪt/","(회사를) 합병하다, 통합하다, (권력, 지위 등을) 강화하다","The two banks agreed to consolidate their operations.","두 은행은 사업을 통합하기로 합의했다."],
+  ["consolidation","market consolidation","/kənˌsɑːlɪˈdeɪʃən/","합병","Analysts expect further consolidation in the industry.","분석가들은 그 업계에서 추가적인 합병을 예상한다."],
+  ["compensate","compensate victims","/ˈkɑːmpənseɪt/","~에게 보상하다, 보충하다","The airline agreed to compensate passengers for the delay.","그 항공사는 지연에 대해 승객들에게 보상하기로 합의했다."],
+  ["compensation","fair compensation","/ˌkɑːmpənˈseɪʃən/","보상, 보충","Workers demanded fair compensation for the extra hours.","노동자들은 추가 근무 시간에 대한 정당한 보상을 요구했다."],
+  ["pronounce","pronounce a word","/prəˈnaʊns/","발음하다, 선언하다","Many learners struggle to pronounce this word correctly.","많은 학습자들이 이 단어를 정확히 발음하는 데 어려움을 겪는다."],
+  ["pronunciation","correct pronunciation","/prəˌnʌnsiˈeɪʃən/","발음","The teacher corrected his pronunciation several times.","선생님은 그의 발음을 여러 번 고쳐주었다."],
+  ["discharge","discharge a patient","/dɪsˈtʃɑːrdʒ/","해고하다","The hospital plans to discharge the patient tomorrow.","병원은 내일 그 환자를 퇴원시킬 계획이다."],
+  ["dismiss","dismiss an employee","/dɪsˈmɪs/","해고하다, 쫓아내다, 거부하다, 기각하다, (생각을) 떨치다","The court decided to dismiss the case entirely.","법원은 그 사건을 완전히 기각하기로 결정했다."],
+  ["dismissal","wrongful dismissal","/dɪsˈmɪsəl/","해고","He filed a lawsuit alleging wrongful dismissal.","그는 부당 해고를 주장하며 소송을 제기했다."],
+  ["alternate","alternate shifts","/ˈɔːltərneɪt/","번갈아 하다, 대신하다 / 대신의, 교차하는, 교대의","Employees alternate shifts between day and night.","직원들은 주간과 야간 근무를 번갈아 한다."],
+  ["alternation","alternation of seasons","/ˌɔːltərˈneɪʃən/","교대","The alternation of seasons affects local wildlife patterns.","계절의 교대는 지역 야생동물의 패턴에 영향을 준다."],
+  ["alternative","a viable alternative","/ɔːlˈtɜːrnətɪv/","대안","Solar power is becoming a viable alternative to coal.","태양광 발전은 석탄의 실행 가능한 대안이 되고 있다."],
+  ["acclimate","acclimate to the climate","/ˈækləmeɪt/","적응하다, 적응시키다","It took weeks for the team to acclimate to the altitude.","팀이 고도에 적응하는 데 몇 주가 걸렸다."],
+  ["acclimate to","acclimate to the new job","/ˈækləmeɪt tuː/","~에 적응하다","New hires often need time to acclimate to the culture.","신입 직원들은 흔히 문화에 적응할 시간이 필요하다."],
+  ["wage","wage a campaign","/weɪdʒ/","(전쟁 등을) 수행하다 / 임금, 급료","The organization waged a campaign against child labor.","그 단체는 아동 노동에 반대하는 캠페인을 벌였다."],
+  ["minimum wage","raise the minimum wage","/ˈmɪnɪməm weɪdʒ/","최저 임금","Lawmakers voted to raise the minimum wage next year.","의원들은 내년 최저 임금을 인상하기로 표결했다."],
+  ["commit","commit a crime","/kəˈmɪt/","(죄를) 저지르다, 전념하다(수동태)","He was accused of committing the crime last winter.","그는 지난 겨울 그 범죄를 저질렀다는 혐의를 받았다."],
+  ["committed to","committed to the cause","/kəˈmɪtɪd tuː/","~에 전념하는, 몰입하는","She remains fully committed to the cause.","그녀는 그 대의에 여전히 완전히 헌신하고 있다."],
+  ["curb","curb inflation","/kɜːrb/","억제하다 / 고삐, 구속, (인도와 차도 사이의) 연석","The central bank raised rates to curb inflation.","중앙은행은 인플레이션을 억제하기 위해 금리를 인상했다."],
+  ["emerge","emerge as a leader","/ɪˈmɜːrdʒ/","나타나다, 떠오르다","She emerged as a leader during the crisis.","그녀는 그 위기 동안 지도자로 부상했다."],
+  ["emergence","the emergence of a trend","/ɪˈmɜːrdʒəns/","출현","Analysts noted the emergence of a new market trend.","분석가들은 새로운 시장 동향의 출현을 언급했다."],
+  ["emerging","emerging markets","/ɪˈmɜːrdʒɪŋ/","신생의, 최근에 생겨난","Investors are turning their attention to emerging markets.","투자자들은 신흥 시장으로 관심을 돌리고 있다."],
+  ["endure","endure hardship","/ɪnˈdʊr/","참다, 인내하다","The settlers had to endure great hardship that winter.","정착민들은 그 겨울 큰 고난을 견뎌야 했다."],
+  ["endurance","physical endurance","/ɪnˈdʊrəns/","인내","The race tests both speed and physical endurance.","그 경주는 속도와 지구력을 모두 시험한다."],
+  ["enduring","an enduring legacy","/ɪnˈdʊrɪŋ/","인내심이 강한, 참을성이 있는","The composer left behind an enduring legacy.","그 작곡가는 오래도록 남을 유산을 남겼다."],
+  ["collapse","the collapse of the market","/kəˈlæps/","붕괴하다, 쓰러지다 / 붕괴, 파탄","The old bridge finally collapsed after years of neglect.","그 낡은 다리는 수년간의 방치 끝에 마침내 붕괴됐다."],
+  ["destroy","destroy evidence","/dɪˈstrɔɪ/","파괴하다","The fire destroyed most of the historic building.","그 화재는 역사적인 건물 대부분을 파괴했다."],
+  ["destruction","mass destruction","/dɪˈstrʌkʃən/","파괴","The flood caused widespread destruction across the valley.","그 홍수는 계곡 전역에 광범위한 파괴를 초래했다."],
+  ["destructive","a destructive habit","/dɪˈstrʌktɪv/","파괴적인","Gambling became a destructive habit for him.","도박은 그에게 파괴적인 습관이 되었다."],
+  ["confine","confine to a room","/kənˈfaɪn/","가두다, 제한하다","The patient was confined to bed for two weeks.","그 환자는 이 주간 침대에 갇혀 있어야 했다."],
+  ["confinement","solitary confinement","/kənˈfaɪnmənt/","구금","The prisoner spent a month in solitary confinement.","그 수감자는 독방 감금 상태로 한 달을 보냈다."],
+  ["confined","confined space","/kənˈfaɪnd/","갇힌","Workers had to operate in a confined space underground.","노동자들은 지하의 좁은 공간에서 작업해야 했다."],
+  ["civilize","civilize a society","/ˈsɪvəlaɪz/","개화시키다, 문명화하다","The explorers claimed to civilize the local tribes.","탐험가들은 현지 부족을 문명화했다고 주장했다."],
+  ["civilized","a civilized society","/ˈsɪvəlaɪzd/","문명화된, 교양있는","She argued that a civilized society protects its weakest members.","그녀는 문명화된 사회가 가장 약한 구성원을 보호한다고 주장했다."],
+  ["derive","derive pleasure","/dɪˈraɪv/","얻다, 유추하다, 유래하다","He derives great pleasure from teaching young children.","그는 어린아이들을 가르치는 데서 큰 즐거움을 얻는다."],
+  ["derivation","word derivation","/ˌderɪˈveɪʃən/","유래, 파생","The lecture explained the derivation of several key terms.","그 강의는 몇몇 핵심 용어의 유래를 설명했다."],
+  ["derivative","a derivative work","/dɪˈrɪvətɪv/","유래된, 모방한","Critics called the novel a derivative work.","비평가들은 그 소설을 모방작이라고 불렀다."],
+  ["elevate","elevate one's status","/ˈelɪveɪt/","(지위, 등급을) 높이다, (사물을) 들어올리다, 고취시키다","The award elevated her status within the field.","그 상은 그 분야 내에서 그녀의 지위를 높여주었다."],
+  ["elevation","a slight elevation","/ˌelɪˈveɪʃən/","승진, 높이, 고도, 기품","The town sits at an elevation of two thousand meters.","그 마을은 해발 2천 미터 고도에 위치해 있다."],
+  ["elevated","elevated levels","/ˈelɪveɪtɪd/","높은, 고상한","Doctors found elevated levels of sugar in his blood.","의사들은 그의 혈액에서 높은 당 수치를 발견했다."],
+  ["conflict","conflict of interest","/ˈkɑːnflɪkt/","상충하다, 충돌하다, 싸우다 / 갈등, 충돌","The judge stepped down due to a conflict of interest.","판사는 이해 상충 때문에 물러났다."],
+  ["amplify","amplify the sound","/ˈæmplɪfaɪ/","넓히다, 확대하다","The device is designed to amplify weak radio signals.","그 장치는 약한 무선 신호를 증폭하도록 설계되었다."],
+  ["abandon","abandon the project","/əˈbændən/","버리다, 포기하다","The company was forced to abandon the project midway.","그 회사는 중도에 프로젝트를 포기해야 했다."],
+  ["abandonment","fear of abandonment","/əˈbændənmənt/","포기","The village fell into abandonment after the mine closed.","그 마을은 광산이 문을 닫은 후 버려졌다."],
+  ["claim","claim compensation","/kleɪm/","(근거없이) 주장하다, (권리를) 주장하다 / (배상) 청구, 주장","He plans to claim compensation for the injury.","그는 부상에 대한 배상을 청구할 계획이다."],
+  ["file a claim","file a claim with insurance","/faɪl ə kleɪm/","주장하다, (손해 배상을) 청구하다","She had to file a claim with her insurance company.","그녀는 보험 회사에 청구를 해야 했다."],
+  ["coordinate","coordinate efforts","/koʊˈɔːrdɪneɪt/","협력하다, 조정하다","The two agencies agreed to coordinate their efforts.","두 기관은 노력을 조정하기로 합의했다."],
+  ["coordination","hand-eye coordination","/koʊˌɔːrdɪˈneɪʃən/","협의, 조정","The task requires excellent hand-eye coordination.","그 작업은 뛰어난 눈과 손의 협응을 요구한다."],
+  ["coordinator","event coordinator","/koʊˈɔːrdɪneɪtər/","조정자, 책임자","She was hired as the event coordinator for the festival.","그녀는 그 축제의 행사 진행 책임자로 채용되었다."],
+  ["shimmer","shimmer in the sun","/ˈʃɪmər/","반짝이다","The lake seemed to shimmer under the afternoon sun.","호수는 오후 햇살 아래 반짝이는 듯했다."],
+  ["spread","spread the news","/spred/","퍼뜨리다","The rumor spread quickly across the small town.","그 소문은 작은 마을 전역에 빠르게 퍼졌다."],
+  ["restore","restore order","/rɪˈstɔːr/","회복하다, 복구하다","Police were sent in to restore order after the riot.","경찰은 폭동 이후 질서를 회복하기 위해 투입되었다."],
+  ["restoration","forest restoration","/ˌrestəˈreɪʃən/","회복, 복구","The project focuses on the restoration of damaged forests.","그 프로젝트는 훼손된 숲의 복구에 초점을 맞춘다."],
+  ["rout","rout the enemy","/raʊt/","물리치다, 패배시키다","The army managed to rout the enemy at dawn.","군대는 새벽에 적을 물리치는 데 성공했다."],
+  ["authorize","authorize a payment","/ˈɔːθəraɪz/","허가하다","Only the manager can authorize a refund of this size.","이 정도 금액의 환불은 매니저만 승인할 수 있다."],
+  ["authorization","prior authorization","/ˌɔːθəraɪˈzeɪʃən/","허가(증), 공인, 위임","The clinic requires prior authorization for the procedure.","그 병원은 시술을 위해 사전 승인을 요구한다."],
+  ["disclose","disclose information","/dɪsˈkloʊz/","드러내다, 폭로하다","The company refused to disclose its financial details.","그 회사는 재무 세부 사항 공개를 거부했다."],
+  ["speculate","speculate on the cause","/ˈspekjuleɪt/","추측하다, 숙고하다, 투기하다","Reporters began to speculate on the cause of the crash.","기자들은 그 사고의 원인에 대해 추측하기 시작했다."],
+  ["speculation","market speculation","/ˌspekjuˈleɪʃən/","추측, 투기","There has been widespread speculation about the merger.","그 합병에 대한 광범위한 추측이 있어왔다."],
+  ["speculative","a speculative investment","/ˈspekjulətɪv/","추론적인, 투기적인","Analysts warned against making a speculative investment.","분석가들은 투기적인 투자를 하지 말라고 경고했다."],
+  ["succeed","succeed the throne","/səkˈsiːd/","(지위, 재산 등을) 계승하다, ~의 뒤를 잇다","The prince will succeed his father as king.","그 왕자는 왕위를 이어 아버지의 뒤를 이을 것이다."],
+  ["succession","in quick succession","/səkˈseʃən/","계승","Three storms hit the coast in quick succession.","세 개의 폭풍이 잇달아 그 해안을 강타했다."],
+  ["success","a great success","/səkˈses/","성공","The launch turned out to be a great success.","그 출시는 큰 성공으로 판명되었다."],
+  ["successor","name a successor","/səkˈsesər/","후계자, 후임자","The CEO was asked to name a successor before retiring.","그 CEO는 은퇴 전 후계자를 지명해달라는 요청을 받았다."],
+  ["successive","three successive years","/səkˈsesɪv/","연속하는","The team won the title for three successive years.","그 팀은 삼 년 연속으로 우승했다."],
+  ["successful","a successful campaign","/səkˈsesfəl/","성공적인","The charity ran a highly successful fundraising campaign.","그 자선단체는 매우 성공적인 모금 캠페인을 진행했다."],
+  ["trigger","trigger a response","/ˈtrɪɡər/","유발하다, 유도하다","The comment triggered an angry response online.","그 발언은 온라인에서 분노에 찬 반응을 촉발했다."],
+  ["wade","wade through the river","/weɪd/","간신히 빠져나가다, (개울을) 걸어서 건너다","Hikers had to wade through the shallow river.","등산객들은 얕은 강을 걸어서 건너야 했다."],
+  ["strand","strand passengers","/strænd/","오도가도 못하게 하다, 발을 묶다","The snowstorm stranded hundreds of passengers at the airport.","그 눈보라는 공항에서 수백 명의 승객들을 오도가도 못하게 만들었다."],
+  ["rehabilitate","rehabilitate patients","/ˌriːhəˈbɪlɪteɪt/","회복시키다, 갱생시키다","The clinic helps rehabilitate patients after major surgery.","그 병원은 큰 수술 후 환자들을 회복시키는 데 도움을 준다."],
+  ["rehabilitation","physical rehabilitation","/ˌriːhəˌbɪlɪˈteɪʃən/","회복, 복구","She underwent months of physical rehabilitation after the accident.","그녀는 사고 이후 몇 달간 물리 재활 치료를 받았다."],
+  ["revive","revive the economy","/rɪˈvaɪv/","되살리다","The government hopes new policies will revive the economy.","정부는 새로운 정책이 경제를 되살리기를 바란다."],
+  ["revival","a cultural revival","/rɪˈvaɪvəl/","회복, 재생","The city has seen a cultural revival in recent years.","그 도시는 최근 몇 년간 문화적 부흥을 겪었다."],
+  ["smash","smash into a wall","/smæʃ/","충돌하다","The car lost control and smashed into a wall.","그 차는 통제력을 잃고 벽에 충돌했다."],
+  ["plague","plague the region","/pleɪɡ/","괴롭히다 / 역병, 전염병","Drought has continued to plague the region for years.","가뭄은 수년간 그 지역을 계속 괴롭혀 왔다."],
+  ["hassle","a real hassle","/ˈhæsəl/","말다툼하다, 괴롭히다 / 골치 아픈 일","Renewing the visa turned out to be a real hassle.","비자를 갱신하는 것은 정말 골치 아픈 일로 판명되었다."],
+  ["insult","insult a guest","/ɪnˈsʌlt/","모욕하다","He apologized after unintentionally insulting a guest.","그는 무심코 손님을 모욕한 뒤 사과했다."],
+  ["flaunt","flaunt one's wealth","/flɔːnt/","과시하다, 자랑하다","He liked to flaunt his wealth in front of coworkers.","그는 동료들 앞에서 자신의 부를 과시하는 것을 좋아했다."],
+  ["flaunting","flaunting his success","/ˈflɔːntɪŋ/","과시하는","Some viewers found him rude for flaunting his success.","일부 시청자들은 그가 성공을 과시하는 것이 무례하다고 느꼈다."],
+  ["disparage","disparage a rival","/dɪˈspærɪdʒ/","비하하다, 비난하다","The ad was criticized for trying to disparage a rival brand.","그 광고는 경쟁 브랜드를 비하하려 한다는 비판을 받았다."],
+  ["disparagement","public disparagement","/dɪˈspærɪdʒmənt/","비하","The star sued the tabloid over public disparagement.","그 스타는 공개적인 비하 문제로 그 타블로이드지를 고소했다."],
+  ["disparaging","disparaging remarks","/dɪˈspærɪdʒɪŋ/","얕보는","He was fired for making disparaging remarks about a client.","그는 고객에 대해 비하하는 발언을 해서 해고당했다."],
+  ["jeopardize","jeopardize the deal","/ˈdʒepərdaɪz/","위험에 빠뜨리다","One careless comment could jeopardize the entire deal.","한 번의 부주의한 발언이 거래 전체를 위태롭게 할 수 있다."],
+  ["confide","confide a secret","/kənˈfaɪd/","(비밀을) 털어놓다, 신뢰하다","She confided her worries to her closest friend.","그녀는 가장 친한 친구에게 걱정거리를 털어놓았다."],
+  ["confide in","confide in a friend","/kənˈfaɪd ɪn/","~에게 속마음을 털어놓다","He rarely confides in anyone about his personal life.","그는 자신의 사생활에 대해 좀처럼 누구에게도 속마음을 털어놓지 않는다."],
+  ["confidential","confidential documents","/ˌkɑːnfɪˈdenʃəl/","기밀의","Employees signed a form protecting confidential documents.","직원들은 기밀 문서를 보호하는 서류에 서명했다."],
+  ["constitute","constitute a majority","/ˈkɑːnstɪtuːt/","~가 되다, ~을 구성하다","Women now constitute a majority of new graduates.","여성이 이제 신규 졸업생의 다수를 차지한다."],
+  ["constitution","amend the constitution","/ˌkɑːnstɪˈtuːʃən/","구성, 헌법","Lawmakers debated whether to amend the constitution.","의원들은 헌법을 개정할지 논의했다."],
+  ["constituent","a key constituent","/kənˈstɪtʃuənt/","구성 요소 / 구성하는","Water is the main constituent of the human body.","물은 인체의 주요 구성 요소다."],
+  ["contemplate","contemplate retirement","/ˈkɑːntəmpleɪt/","숙고하다","She began to contemplate retirement after thirty years.","그녀는 삼십 년 만에 은퇴를 숙고하기 시작했다."],
+  ["contemplation","deep contemplation","/ˌkɑːntəmˈpleɪʃən/","숙고, 사색, 명상","He spent the evening in quiet contemplation.","그는 조용한 사색 속에서 저녁을 보냈다."],
+  ["devote","devote time to research","/dɪˈvoʊt/","(시간, 노력을) 바치다, 헌신하다","She devotes most of her free time to research.","그녀는 여가 시간 대부분을 연구에 바친다."],
+  ["devotion","religious devotion","/dɪˈvoʊʃən/","헌신","His devotion to the cause never wavered.","그 대의에 대한 그의 헌신은 흔들린 적이 없었다."],
+  ["devoted","a devoted fan","/dɪˈvoʊtɪd/","헌신적인","She has become a devoted fan of the local team.","그녀는 지역 팀의 열성적인 팬이 되었다."],
+  ["devotee","a devotee of jazz","/ˌdevəˈtiː/","헌신하는 사람, 애호가","He is a lifelong devotee of classical jazz.","그는 클래식 재즈의 평생 애호가다."],
+  ["enforce","enforce the law","/ɪnˈfɔːrs/","(법률 등을) 시행하다, 집행하다","Police were told to strictly enforce the new curfew.","경찰은 새 통행금지령을 엄격히 집행하라는 지시를 받았다."],
+  ["enforcement","law enforcement","/ɪnˈfɔːrsmənt/","(법률의) 시행","Law enforcement stepped up patrols in the area.","경찰 당국은 그 지역의 순찰을 강화했다."],
+  ["devise","devise a strategy","/dɪˈvaɪz/","고안하다, 만들다","The team devised a strategy to cut costs.","그 팀은 비용을 절감할 전략을 고안했다."],
+  ["device","electronic device","/dɪˈvaɪs/","장치","Every electronic device in the lab was checked twice.","실험실 안의 모든 전자 장치는 두 번씩 점검되었다."],
+  ["fabricate","fabricate evidence","/ˈfæbrɪkeɪt/","지어내다, 위조하다","The officer was accused of fabricating evidence.","그 경찰관은 증거를 조작했다는 혐의를 받았다."],
+  ["fabrication","a total fabrication","/ˌfæbrɪˈkeɪʃən/","위조","The company called the allegations a total fabrication.","그 회사는 그 의혹을 완전한 날조라고 불렀다."],
+  ["falsify","falsify records","/ˈfɔːlsɪfaɪ/","위조하다","The accountant was caught trying to falsify records.","그 회계사는 기록을 위조하려다 적발되었다."],
+  ["convict","convict a suspect","/kənˈvɪkt/","~에게 유죄 판결을 내리다","The jury voted to convict the suspect on all charges.","배심원단은 모든 혐의에 대해 피의자에게 유죄를 선고하기로 표결했다."],
+  ["conviction","a wrongful conviction","/kənˈvɪkʃən/","유죄 판결","New evidence led to the reversal of his conviction.","새로운 증거로 그의 유죄 판결이 뒤집혔다."],
+  ["condemn","condemn the attack","/kənˈdem/","비난하다, 유죄 판결을 내리다, (재산을) 수용하다","World leaders quickly condemned the attack.","세계 지도자들은 신속히 그 공격을 규탄했다."],
+  ["condemnation","widespread condemnation","/ˌkɑːndemˈneɪʃən/","비난, 유죄 판결","The decision drew widespread condemnation from critics.","그 결정은 비평가들로부터 광범위한 비난을 받았다."],
+  ["apprehend","apprehend a suspect","/ˌæprɪˈhend/","체포하다, 이해하다","Police managed to apprehend the suspect within hours.","경찰은 몇 시간 만에 용의자를 체포하는 데 성공했다."],
+  ["apprehension","a sense of apprehension","/ˌæprɪˈhenʃən/","체포, 이해","She felt a growing sense of apprehension before the exam.","그녀는 시험 전 점점 커지는 불안감을 느꼈다."],
+  ["apprehensive","apprehensive about change","/ˌæprɪˈhensɪv/","이해가 빠른, 걱정되는","Many employees felt apprehensive about the merger.","많은 직원들이 그 합병에 대해 불안해했다."],
+  ["exonerate","exonerate the defendant","/ɪɡˈzɑːnəreɪt/","~의 혐의를 풀어주다","New DNA evidence helped exonerate the defendant.","새로운 DNA 증거가 피고인의 혐의를 벗겨주는 데 도움이 되었다."],
+  ["evade","evade taxes","/ɪˈveɪd/","피하다, 모면하다","The businessman was charged with trying to evade taxes.","그 사업가는 탈세를 시도한 혐의로 기소되었다."],
+  ["evasive","give an evasive answer","/ɪˈveɪsɪv/","회피적인","The official gave an evasive answer to the reporter's question.","그 관료는 기자의 질문에 회피적인 답변을 했다."],
+  ["abuse","abuse power","/əˈbjuːs/","학대하다 / 학대, 남용","The official was accused of abusing his power.","그 관료는 권력을 남용했다는 혐의를 받았다."],
+  ["abusive","abusive language","/əˈbjuːsɪv/","학대하는","The coach was suspended for using abusive language.","그 코치는 폭언을 사용해 정직 처분을 받았다."],
+  ["child abuse","report child abuse","/tʃaɪld əˈbjuːs/","아동 학대","Teachers are required by law to report suspected child abuse.","교사는 법에 따라 의심되는 아동 학대를 신고해야 한다."],
+  ["accuse","accuse someone of fraud","/əˈkjuːz/","고발하다, 비난하다","She accused her business partner of fraud.","그녀는 자신의 사업 파트너를 사기 혐의로 고발했다."],
+  ["accusation","a serious accusation","/ˌækjuˈzeɪʃən/","고발, 비난","He denied the serious accusation made against him.","그는 자신에게 제기된 심각한 비난을 부인했다."],
+  ["accused","the accused man","/əˈkjuːzd/","고소당한","The accused man remained silent throughout the trial.","그 피고인은 재판 내내 침묵을 지켰다."],
+  ["the accused","testimony of the accused","/ðə əˈkjuːzd/","피고인","The accused took the stand to testify in his defense.","그 피고인은 자신을 변호하기 위해 증언대에 섰다."],
+  ["deter","deter crime","/dɪˈtɜːr/","저지하다, 그만두게 하다","Bright street lighting can help deter crime at night.","밝은 가로등은 야간 범죄를 저지하는 데 도움을 줄 수 있다."],
+  ["deterrent","a strong deterrent","/dɪˈtɜːrənt/","방해하는 / 방해물","Harsh penalties act as a strong deterrent.","가혹한 처벌은 강력한 억제책으로 작용한다."],
+  ["extenuate","extenuate the offense","/ɪkˈstenjueɪt/","완화하다, 정상을 참작하다","His young age did little to extenuate the offense.","그의 어린 나이는 그 범행을 참작하는 데 별 도움이 되지 못했다."],
+  ["deliberate","a deliberate decision","/dɪˈlɪbərət/","숙고하다, 토의하다 / 신중한, 고의적인","The jury took hours to deliberate before reaching a verdict.","배심원단은 평결에 이르기 전 몇 시간을 숙고했다."],
+  ["deliberation","after careful deliberation","/dɪˌlɪbəˈreɪʃən/","심사숙고","After careful deliberation, the board approved the merger.","신중한 심사숙고 끝에 이사회는 합병을 승인했다."],
+  ["deliberately","act deliberately","/dɪˈlɪbərətli/","고의적으로","He deliberately avoided answering the reporter's question.","그는 고의적으로 그 기자의 질문에 답하기를 피했다."],
+  ["relieve","relieve stress","/rɪˈliːv/","(고통, 부담을) 완화하다, 안심시키다","Regular exercise can help relieve daily stress.","규칙적인 운동은 일상적인 스트레스를 완화하는 데 도움이 될 수 있다."],
+  ["relieved","feel relieved","/rɪˈliːvd/","안심한","She felt relieved when the test results came back normal.","그녀는 검사 결과가 정상으로 나오자 안심했다."],
+  ["relief","a sense of relief","/rɪˈliːf/","경감, 안심","News of the rescue brought a wave of relief.","구조 소식은 안도의 물결을 가져왔다."],
+  ["resist","resist temptation","/rɪˈzɪst/","견뎌내다, 저항하다","It was hard to resist the temptation to buy more.","더 사고 싶은 유혹을 견디기가 어려웠다."],
+  ["resistance","offer resistance","/rɪˈzɪstəns/","저항","The proposal met strong resistance from residents.","그 제안은 주민들의 강한 저항에 부딪혔다."],
+  ["resistant","drug-resistant bacteria","/rɪˈzɪstənt/","저항력이 있는","Doctors are worried about drug-resistant bacteria.","의사들은 약물 내성이 있는 박테리아에 대해 우려하고 있다."],
+  ["anticipate","anticipate demand","/ænˈtɪsɪpeɪt/","기대하다, 예상하다","The store anticipated high demand for the new phone.","그 매장은 새 휴대폰에 대한 높은 수요를 예상했다."],
+  ["anticipation","in anticipation of the event","/ænˌtɪsɪˈpeɪʃən/","예상","Crowds gathered in anticipation of the event.","군중들은 그 행사를 기대하며 모였다."],
+  ["anticipatory","anticipatory anxiety","/ænˈtɪsɪpətɔːri/","예측의","He suffered from anticipatory anxiety before every flight.","그는 매 비행 전마다 예기 불안에 시달렸다."],
+  ["sympathize","sympathize with victims","/ˈsɪmpəθaɪz/","공감하다, 동감하다","Many readers sympathized with the victims' families.","많은 독자들이 피해자 가족들에게 공감했다."],
+  ["sympathy","express sympathy","/ˈsɪmpəθi/","공감, 동정","Colleagues expressed sympathy after hearing the news.","동료들은 그 소식을 듣고 위로를 표했다."],
+  ["sympathetic","a sympathetic listener","/ˌsɪmpəˈθetɪk/","동정적인","She proved to be a sympathetic listener during the crisis.","그녀는 그 위기 동안 공감해주는 청자임을 보여주었다."],
+  ["adjourn","adjourn the meeting","/əˈdʒɜːrn/","(회의 등을) 잠시 중단하다, 연기하다","The judge decided to adjourn the meeting until Monday.","판사는 회의를 월요일까지 연기하기로 결정했다."],
+  ["generate","generate revenue","/ˈdʒenəreɪt/","(전기, 열을) 발생시키다","The new app is expected to generate significant revenue.","그 새 앱은 상당한 수익을 창출할 것으로 예상된다."],
+  ["generation","the younger generation","/ˌdʒenəˈreɪʃən/","발생, 세대","The younger generation relies heavily on social media.","젊은 세대는 소셜 미디어에 크게 의존한다."],
+  ["generative","generative technology","/ˈdʒenərətɪv/","발생의, 생식의","Generative technology is changing how content is made.","생성형 기술은 콘텐츠 제작 방식을 바꾸고 있다."],
+  ["insert","insert a coin","/ɪnˈsɜːrt/","삽입하다, 끼워 넣다","Please insert a coin before making your selection.","선택하시기 전에 동전을 넣어주세요."],
+  ["insertion","the insertion of a clause","/ɪnˈsɜːrʃən/","삽입, 끼워 넣기","Lawyers debated the insertion of a new clause.","변호사들은 새 조항 삽입에 대해 논의했다."],
+  ["merge","merge two companies","/mɜːrdʒ/","합치다, 합병하다","The two firms agreed to merge next year.","그 두 회사는 내년에 합병하기로 합의했다."],
+  ["merger","a corporate merger","/ˈmɜːrdʒər/","합병","Shareholders approved the corporate merger yesterday.","주주들은 어제 그 기업 합병을 승인했다."],
+  ["alleviate","alleviate poverty","/əˈliːvieɪt/","완화하다, 누끄러뜨리다","The program aims to alleviate poverty in rural areas.","그 프로그램은 농촌 지역의 빈곤을 완화하는 것을 목표로 한다."],
+  ["alleviation","pain alleviation","/əˌliːviˈeɪʃən/","완화, 경감","The medicine offers quick alleviation of pain.","그 약은 통증을 빠르게 완화해준다."],
+  ["excavate","excavate the site","/ˈekskəveɪt/","발굴하다, 구멍을 파다","Archaeologists began to excavate the ancient site.","고고학자들은 그 고대 유적지를 발굴하기 시작했다."],
+  ["excavation","an archaeological excavation","/ˌekskəˈveɪʃən/","발굴","The archaeological excavation revealed several ancient tools.","그 고고학 발굴은 여러 고대 도구를 드러냈다."],
+  ["excavator","operate an excavator","/ˈekskəveɪtər/","발굴자","A worker used an excavator to clear the debris.","한 작업자가 잔해를 치우기 위해 굴착기를 사용했다."],
+  ["flourish","flourish under pressure","/ˈflɜːrɪʃ/","번창하다, 잘 자라다","The small business began to flourish after the renovation.","그 작은 사업체는 리모델링 후 번창하기 시작했다."],
+  ["suppress","suppress a rebellion","/səˈpres/","억압하다, 진압하다","The government moved quickly to suppress the rebellion.","정부는 그 반란을 진압하기 위해 신속히 움직였다."],
+  ["suppressed","suppressed anger","/səˈprest/","(감정이) 억압된, (반란이) 진압된","He spoke with barely suppressed anger.","그는 거의 억눌리지 않은 분노로 말했다."],
+  ["facilitate","facilitate discussion","/fəˈsɪlɪteɪt/","용이하게 하다","The moderator was there to facilitate discussion.","그 진행자는 토론을 원활하게 하기 위해 그 자리에 있었다."],
+  ["facility","a research facility","/fəˈsɪləti/","시설, 편의, 재능","The company built a new research facility last year.","그 회사는 작년에 새로운 연구 시설을 지었다."],
+  ["cramp","cramp one's style","/kræmp/","죄다, 구속하다, 경련을 일으키다 / 빗장, 경련","New rules began to cramp the artist's creative style.","새로운 규칙들은 그 예술가의 창작 스타일을 제약하기 시작했다."],
+  ["cramped","a cramped office","/kræmpt/","비좁은, 갑갑한, 경련을 일으킨","Ten employees worked in one cramped office.","열 명의 직원이 한 좁은 사무실에서 일했다."],
+  ["inspire","inspire confidence","/ɪnˈspaɪər/","자극하다, 고무하다","Her calm leadership seemed to inspire confidence in the team.","그녀의 침착한 리더십은 팀에게 자신감을 불어넣는 듯했다."],
+  ["inspiration","a source of inspiration","/ˌɪnspəˈreɪʃən/","고무, 영감","The mountains have long been a source of inspiration for artists.","그 산들은 오랫동안 예술가들에게 영감의 원천이 되어왔다."],
+  ["inspirational","an inspirational speaker","/ˌɪnspəˈreɪʃənəl/","고무적인","She is known as an inspirational speaker among students.","그녀는 학생들 사이에서 영감을 주는 연설가로 알려져 있다."],
+  ["inspiring","an inspiring story","/ɪnˈspaɪərɪŋ/","영감을 주는","The book tells an inspiring story of survival.","그 책은 생존에 관한 감동적인 이야기를 들려준다."],
+  ["intrigue","intrigue the audience","/ɪnˈtriːɡ/","~의 흥미를 돋우다 / 음모","The trailer was designed to intrigue the audience.","그 예고편은 관객의 흥미를 끌도록 만들어졌다."],
+  ["intriguing","an intriguing theory","/ɪnˈtriːɡɪŋ/","흥미로운","Scientists proposed an intriguing theory about the fossil.","과학자들은 그 화석에 대한 흥미로운 이론을 제시했다."],
+  ["intrigued","intrigued by the offer","/ɪnˈtriːɡd/","흥미를 가진","She was intrigued by the unusual job offer.","그녀는 그 특이한 일자리 제안에 흥미를 느꼈다."],
+  ["evolve","evolve over time","/ɪˈvɑːlv/","진화하다","Language continues to evolve over generations.","언어는 세대를 거치며 계속 진화한다."],
+  ["evolution","the evolution of technology","/ˌevəˈluːʃən/","진화","The evolution of technology has reshaped daily life.","기술의 진화는 일상생활을 재편했다."],
+  ["evolutionary","an evolutionary process","/ˌevəˈluːʃəneri/","진화의, 점진적인","Scientists describe language change as an evolutionary process.","과학자들은 언어 변화를 진화적 과정으로 설명한다."],
+  ["contaminate","contaminate water","/kənˈtæmɪneɪt/","오염시키다, 더럽히다","The factory was found to contaminate the local water supply.","그 공장은 지역 수도 공급을 오염시킨 것으로 밝혀졌다."],
+  ["implement","implement a policy","/ˈɪmplɪment/","집행하다, 시행하다","The city plans to implement the new policy next spring.","그 시는 내년 봄 새 정책을 시행할 계획이다."],
+  ["endorse","endorse a candidate","/ɪnˈdɔːrs/","(공개적으로) 지지하다, 승인하다, (광고에 나와서 상품을) 홍보하다","The union decided to endorse the candidate for mayor.","그 노조는 시장 후보를 지지하기로 결정했다."],
+  ["endorsement","a celebrity endorsement","/ɪnˈdɔːrsmənt/","지지, 후원","The brand relies heavily on celebrity endorsement.","그 브랜드는 유명인의 홍보에 크게 의존한다."],
+  ["retaliate","retaliate against tariffs","/rɪˈtælieɪt/","보복하다","The country threatened to retaliate against the new tariffs.","그 나라는 새로운 관세에 대해 보복하겠다고 위협했다."],
+  ["retaliation","fear retaliation","/rɪˌtæliˈeɪʃən/","보복, 앙갚음","Workers feared retaliation for reporting the violation.","노동자들은 위반 사항을 신고한 것에 대한 보복을 두려워했다."],
+  ["revoke","revoke a license","/rɪˈvoʊk/","취소하다, 무효로 하다","The state moved to revoke his driving license.","그 주는 그의 운전면허를 취소하는 조치를 취했다."],
+  ["impose","impose a fine","/ɪmˈpoʊz/","(벌금을) 부과하다, (의견을) 강요하다","Authorities decided to impose a fine on the factory.","당국은 그 공장에 벌금을 부과하기로 결정했다."],
+  ["hamper","hamper progress","/ˈhæmpər/","방해하다, 훼방을 놓다","Heavy rain continued to hamper rescue efforts.","폭우는 계속해서 구조 작업을 방해했다."],
+  ["inoculate","inoculate against disease","/ɪˈnɑːkjuleɪt/","예방 접종하다, 주입하다","Farmers began to inoculate the cattle against disease.","농부들은 가축들에게 질병 예방 접종을 시작했다."],
+  ["obliterate","obliterate the village","/əˈblɪtəreɪt/","망각하다, 지우다, 없애다","The flood obliterated the small village overnight.","그 홍수는 하룻밤 사이 그 작은 마을을 완전히 없애버렸다."],
+  ["regain","regain consciousness","/rɪˈɡeɪn/","회복하다, 되찾다","The patient took hours to regain consciousness after surgery.","그 환자는 수술 후 의식을 되찾는 데 몇 시간이 걸렸다."]
+].map((w, i) => ({
+  word_id: "u1-" + (i + 1),
+  word: w[0], collocation: w[1], phonetic: w[2], korean_def: w[3],
+  example_en: w[4], example_kr: w[5], unit: 1,
+  interval_days: 0, next_review: null, ease_factor: 2.5,
+  review_count: 0, last_reviewed: null, status: "new"
+}));
+
+const STARTER_WORDS = [...UNIT01_WORDS];
+
+// ---------- 어원 데이터 (UNIT 01) ----------
+// 기본 어원은 ETYM_ROOTS, 파생어는 ETYM_DERIVED(기본어 + 어미 설명)로 연결합니다.
+// 사전에서도 기원이 분명하지 않은 단어는 "확실하지 않음"이라고 적었습니다.
+const ETYM_ROOTS = {
+  "tally": "라틴어 talea('막대기, 가지')에서. 옛날에 막대에 눈금을 새겨 수량이나 빚을 기록한 '계산 막대(tally stick)'에서 '기록하다, 집계하다'의 뜻이 나왔어요.",
+  "suspend": "라틴어 suspendere — sub-('아래') + pendere('매달다'). 아래에 매달아 두다 → 잠시 멈추다.",
+  "evacuate": "라틴어 evacuare — e-(ex-, '밖으로') + vacuus('빈'). 안을 비우다 → 대피시키다.",
+  "convert": "라틴어 convertere — com-('완전히') + vertere('돌리다'). 완전히 돌려 바꾸다.",
+  "induce": "라틴어 inducere — in-('안으로') + ducere('이끌다'). 안으로 이끌다 → 유도하다, 야기하다.",
+  "exaggerate": "라틴어 exaggerare('쌓아 올리다') — ex- + agger('흙더미, 제방'). 부풀려 쌓다 → 과장하다.",
+  "exceed": "라틴어 excedere — ex-('밖으로') + cedere('가다'). 한계 밖으로 나가다 → 초과하다.",
+  "diagnose": "그리스어 diagnosis('식별, 판별') — dia-('가려서') + gnosis('앎'). 명사 diagnosis에서 거꾸로 만들어진 동사예요.",
+  "serve": "라틴어 servire('노예로 일하다') ← servus('노예'). 누군가를 위해 일하다 → 봉사하다, 대접하다.",
+  "preserve": "라틴어 praeservare — prae-('미리') + servare('지키다'). 미리 지켜 두다 → 보존하다.",
+  "represent": "라틴어 repraesentare('눈앞에 나타내다') — re-('다시') + praesentare('제시하다'). 다시 눈앞에 보여주다 → 나타내다, 대표하다.",
+  "procrastinate": "라틴어 procrastinare — pro-('앞으로') + crastinus('내일의', cras = 내일). 내일로 미루다.",
+  "recall": "영어 합성어 re-('되돌려') + call('부르다'). 다시 불러오다 → 기억해 내다, 회수하다.",
+  "grumble": "중세 네덜란드어 grommelen에서 왔을 것으로 보고, 투덜대는 소리를 흉내 낸 의성어적 성격이 강해요. 다만 기원이 확정적이지는 않음.",
+  "urge": "라틴어 urgere('밀어붙이다, 재촉하다')에서.",
+  "crave": "고대 영어 crafian('요구하다, 간청하다')에서. 고대 노르드어 krefja와 같은 계통이에요.",
+  "regulate": "후기 라틴어 regulare — regula('자, 규칙') ← regere('바로잡다, 다스리다'). 규칙에 맞게 다스리다.",
+  "domestic": "라틴어 domesticus('집의') ← domus('집'). 집의 → 가정의, 국내의.",
+  "domesticate": "domestic(집의)에 동사형 어미가 붙은 단어. 집에서 기르도록 길들이다. domestic은 라틴어 domus('집')에서 왔어요.",
+  "savor": "고대 프랑스어 savour ← 라틴어 sapor('맛') ← sapere('맛보다, 알다').",
+  "compromise": "라틴어 compromissum — com-('함께') + promittere('약속하다'). 서로 약속하고 중재 결과를 따르기로 한 데서 '타협'의 뜻이 나왔어요.",
+  "hail": "고대 노르드어 heill('건강한, 온전한')에서 온 인사말 hail!. 큰 소리로 불러 맞이하다 → 부르다, 환호하다.",
+  "deviate": "후기 라틴어 deviare — de-('벗어나') + via('길'). 길에서 벗어나다.",
+  "measure": "라틴어 mensura('측정') ← metiri('재다').",
+  "precede": "라틴어 praecedere — prae-('앞서') + cedere('가다'). 앞서 가다.",
+  "interrupt": "라틴어 interrumpere — inter-('사이에') + rumpere('깨다'). 사이에서 끊다.",
+  "fluctuate": "라틴어 fluctuare('파도치다') ← fluctus('파도') ← fluere('흐르다').",
+  "prolong": "후기 라틴어 prolongare — pro-('앞으로') + longus('긴'). 길게 늘이다.",
+  "compile": "라틴어 compilare('긁어모으다, 약탈하다')에서. 여러 자료를 모아 엮는다는 뜻으로 발전했어요.",
+  "concentrate": "com-('함께') + centrum('중심')으로 17세기에 만들어진 단어. 중심으로 모으다 → 집중하다.",
+  "attach": "고대 프랑스어 attachier('고정하다, 붙이다')에서.",
+  "consolidate": "라틴어 consolidare — com-('함께') + solidare('단단히 하다') ← solidus('단단한').",
+  "compensate": "라틴어 compensare — com-('함께') + pensare('무게를 달다') ← pendere. 무게를 맞추다 → 균형을 맞춰 보상하다.",
+  "pronounce": "라틴어 pronuntiare — pro-('앞으로') + nuntiare('알리다'). 소리 내어 선언하다 → 발음하다.",
+  "discharge": "고대 프랑스어 deschargier — des-('제거') + charger('짐을 싣다'). 짐을 내리다 → 풀어 주다, 해고하다.",
+  "dismiss": "라틴어 dimittere('보내 버리다') — dis-('멀리') + mittere('보내다').",
+  "alternate": "라틴어 alternare ← alternus('번갈아 하는') ← alter('다른 하나').",
+  "acclimate": "프랑스어 acclimater — a-('~에') + climat('기후'). 새 기후에 맞추다 → 적응하다.",
+  "wage": "고대 북부 프랑스어 wagier('담보를 잡다')에서. 본뜻은 '담보, 서약'이고, 여기서 '임금'과 '(전쟁 등을) 벌이다'의 뜻이 나왔어요.",
+  "commit": "라틴어 committere — com-('함께') + mittere('보내다, 맡기다'). 맡기다 → 저지르다, 전념하다.",
+  "curb": "고대 프랑스어 corber('구부리다') ← 라틴어 curvus('굽은'). 말의 입에 거는 굽은 고삐에서 '억제하다'의 뜻이 나왔어요.",
+  "emerge": "라틴어 emergere — e-('밖으로') + mergere('잠기다'). 물속에서 떠오르다.",
+  "endure": "고대 프랑스어 endurer ← 라틴어 indurare('단단하게 하다') — in- + durus('단단한'). 단단히 버티다.",
+  "collapse": "라틴어 collapsus — com-('함께') + labi('미끄러지다, 쓰러지다').",
+  "destroy": "라틴어 destruere — de-('반대로') + struere('쌓다, 짓다'). 쌓은 것을 허물다.",
+  "confine": "라틴어 confinis('경계를 맞댄') — com- + finis('끝, 경계'). 경계 안에 가두다.",
+  "civilize": "라틴어 civilis('시민의') ← civis('시민'). 시민답게 만들다.",
+  "derive": "라틴어 derivare('물길을 돌리다') — de-('~에서') + rivus('시내'). 흐름에서 갈라져 나오다 → 유래하다.",
+  "elevate": "라틴어 elevare — e-('위로') + levare('들다') ← levis('가벼운').",
+  "conflict": "라틴어 conflictus — com-('함께') + fligere('치다'). 서로 부딪치다.",
+  "amplify": "라틴어 amplificare — amplus('넓은, 큰') + facere('만들다'). 크게 만들다.",
+  "abandon": "고대 프랑스어 abandoner('내맡기다')에서.",
+  "claim": "라틴어 clamare('외치다')에서. 소리쳐 요구하다 → 주장하다.",
+  "coordinate": "라틴어 co-('함께') + ordinare('질서 짓다') ← ordo('질서').",
+  "shimmer": "고대 영어 scimerian('빛나다')에서. shine과 같은 게르만어 계통이에요.",
+  "spread": "고대 영어 -sprædan에서. 게르만어 계통의 단어이고, 그 이전의 기원은 확실하지 않음.",
+  "restore": "라틴어 restaurare('다시 세우다, 수리하다')에서. re-('다시')가 앞에 붙은 형태.",
+  "rout": "고대 프랑스어 route('패주하는 무리') ← 라틴어 rupta('깨진') ← rumpere('깨다'). 대열이 깨져 무너지다 → 물리치다.",
+  "authorize": "고대 프랑스어 autoriser ← 라틴어 auctor('창시자, 보증인') ← augere('늘리다, 증대하다'). author와 같은 뿌리.",
+  "disclose": "고대 프랑스어 desclos — des-('반대') + clore('닫다'). 닫힌 것을 열다.",
+  "speculate": "라틴어 speculari('살펴보다') ← specula('망루') ← specere('보다'). 망루에서 멀리 내다보다 → 추측하다.",
+  "succeed": "라틴어 succedere — sub-('아래에, 다음에') + cedere('가다'). 뒤이어 가다 → 계승하다.",
+  "trigger": "네덜란드어 trekker('당기는 것') ← trekken('당기다'). 17세기 영어 tricker에서 변한 형태예요.",
+  "wade": "고대 영어 wadan('앞으로 나아가다')에서. 라틴어 vadere('가다')와 같은 인도유럽어 뿌리.",
+  "strand": "고대 영어 strand('물가, 해안')에서. 배가 물가에 얹혀 못 움직이는 데서 '발이 묶이다'.",
+  "rehabilitate": "중세 라틴어 rehabilitare — re-('다시') + habilitare('적합하게 하다') ← habilis('알맞은').",
+  "revive": "라틴어 revivere — re-('다시') + vivere('살다').",
+  "smash": "의성어에서 생긴 것으로 보이나 정확한 기원은 확실하지 않음.",
+  "plague": "후기 라틴어 plaga('타격, 상처, 재앙')에서. '때려서 입은 상처' → 재앙, 역병.",
+  "hassle": "20세기 중반 미국 영어에서 쓰이기 시작했고, 어원은 확실하지 않음.",
+  "insult": "라틴어 insultare('뛰어오르다, 덤벼들다') — in-('위에') + salire('뛰다').",
+  "flaunt": "16세기에 나타난 단어로, 어원은 확실하지 않음.",
+  "disparage": "고대 프랑스어 desparagier('신분이 낮은 사람과 결혼시키다') — des-('반대') + parage('동등한 신분'). 격을 낮추다 → 비하하다.",
+  "jeopardize": "jeopardy(위험)에서 파생. jeopardy는 고대 프랑스어 jeu parti('반반의 승부')에서 왔어요.",
+  "confide": "라틴어 confidere — com-('완전히') + fidere('믿다').",
+  "constitute": "라틴어 constituere — com-('함께') + statuere('세우다'). 함께 세워 이루다 → 구성하다.",
+  "contemplate": "라틴어 contemplari — com- + templum('신전; 점술가가 하늘을 관찰하려고 구획한 구역'). 주의 깊게 바라보다 → 숙고하다.",
+  "devote": "라틴어 devovere('서약하여 바치다') — de-('완전히') + vovere('맹세하다').",
+  "enforce": "고대 프랑스어 enforcier('강하게 하다') — en- + force(← 라틴어 fortis '강한').",
+  "devise": "고대 프랑스어 deviser('나누다, 배치하다') ← 라틴어 dividere('나누다'). 나누어 배치하다 → 고안하다.",
+  "fabricate": "라틴어 fabricari('만들다') ← fabrica('작업장') ← faber('장인').",
+  "falsify": "후기 라틴어 falsificare — falsus('틀린') + facere('만들다'). 거짓으로 만들다.",
+  "convict": "라틴어 convincere('완전히 이기다, 논파하다') — com-('완전히') + vincere('이기다').",
+  "condemn": "라틴어 condemnare — com-('완전히') + damnare('해를 끼치다, 유죄로 하다').",
+  "apprehend": "라틴어 apprehendere — ad-('~에') + prehendere('붙잡다'). 붙잡다 → 체포하다, (마음으로) 이해하다.",
+  "exonerate": "라틴어 exonerare('짐을 덜다') — ex-('밖으로') + onus('짐').",
+  "evade": "라틴어 evadere — e-('밖으로') + vadere('가다'). 빠져나가다.",
+  "abuse": "라틴어 abusus('잘못 쓰다') — ab-('벗어나') + uti('쓰다').",
+  "accuse": "라틴어 accusare('책임을 묻다') — ad-('~에게') + causa('원인, 소송').",
+  "deter": "라틴어 deterrere — de-('멀리') + terrere('겁주다'). 겁을 주어 물리치다.",
+  "extenuate": "라틴어 extenuare('얇게 하다') — ex- + tenuis('얇은'). 죄를 얇게 하다 → 경감하다.",
+  "deliberate": "라틴어 deliberare — de-('완전히') + librare('저울질하다') ← libra('저울').",
+  "relieve": "라틴어 relevare('다시 들어 올리다, 가볍게 하다') — re- + levare('들다') ← levis('가벼운').",
+  "resist": "라틴어 resistere — re-('맞서') + sistere('서다').",
+  "anticipate": "라틴어 anticipare('앞서 취하다') — ante-('앞서') + capere('잡다').",
+  "sympathize": "그리스어 sympatheia — syn-('함께') + pathos('감정').",
+  "adjourn": "고대 프랑스어 ajourner('날을 정하다') — a-('~로') + jour('날').",
+  "generate": "라틴어 generare('낳다') ← genus('종류, 출생').",
+  "insert": "라틴어 inserere — in-('안에') + serere('꽂다, 엮다').",
+  "merge": "라틴어 mergere('잠기게 하다'). 서로 잠겨 하나가 되다.",
+  "alleviate": "후기 라틴어 alleviare — ad-('~쪽으로') + levis('가벼운'). 가볍게 하다.",
+  "excavate": "라틴어 excavare — ex-('밖으로') + cavus('속이 빈'). 파내 속을 비우다.",
+  "flourish": "고대 프랑스어 florir ← 라틴어 florere('꽃피다') ← flos('꽃').",
+  "suppress": "라틴어 supprimere — sub-('아래로') + premere('누르다').",
+  "facilitate": "프랑스어 faciliter ← 라틴어 facilis('하기 쉬운') ← facere('하다').",
+  "facility": "라틴어 facilitas('쉬움') ← facilis('하기 쉬운') ← facere('하다'). 쉽게 해 주는 것 → 시설, 편의.",
+  "cramp": "고대 프랑스어 crampe(게르만어에서 차용)에서. '구부러진, 죄는'의 뜻과 연결돼요.",
+  "inspire": "라틴어 inspirare('숨을 불어넣다') — in-('안에') + spirare('숨 쉬다').",
+  "intrigue": "프랑스어 intriguer ← 이탈리아어 intrigare ← 라틴어 intricare('얽히게 하다') — in- + tricae('방해, 난관').",
+  "evolve": "라틴어 evolvere('펼치다') — e-('밖으로') + volvere('굴리다').",
+  "contaminate": "라틴어 contaminare('더럽히다') ← contamen('접촉으로 인한 오염').",
+  "implement": "라틴어 implementum('채우는 것') ← implere('채우다') — in- + plere('채우다'). 필요를 채워 주는 도구 → 이행하다, 시행하다.",
+  "endorse": "중세 라틴어 indorsare — in-('위에') + dorsum('등'). 서류 뒷면에 서명해 보증하다 → 지지하다.",
+  "retaliate": "라틴어 retaliare — re-('되돌려') + talio('같은 방식의 보복').",
+  "revoke": "라틴어 revocare — re-('뒤로') + vocare('부르다'). 불러서 되돌리다 → 취소하다.",
+  "impose": "고대 프랑스어 imposer — in-('위에') + poser('놓다'). 위에 얹다 → 부과하다.",
+  "hamper": "중세 영어 시기부터 쓰였으나 어원은 확실하지 않음.",
+  "inoculate": "라틴어 inoculare('눈(싹)을 접붙이다') — in-('안에') + oculus('눈, 싹'). 식물 접붙이기에서 예방접종으로 뜻이 넓어졌어요.",
+  "obliterate": "라틴어 obliterare('글자를 지우다') — ob-('맞서') + litera('글자').",
+  "regain": "re-('다시') + gain('얻다', 프랑스어 gagner에서).",
+  "success": "라틴어 successus('앞으로 나아감, 좋은 결과') ← succedere(succeed 참고). 뒤이어 나아감 → 성공.",
+  "device": "devise와 같은 뿌리. 고대 프랑스어 devis/devise('나눔, 계획, 고안')에서 '고안된 물건 → 장치'.",
+  "minimum wage": "minimum(라틴어 minimus '가장 작은') + wage(임금; wage 항목 참고). 법으로 정한 가장 낮은 임금.",
+  "rules and regulations": "rule(라틴어 regula '자, 규칙')과 regulation(regulate 참고)의 결합. 둘 다 라틴어 regere('바로잡다, 다스리다')에서 나온 단어예요.",
+  "savor the flavor": "savor(savor 참고) + flavor(고대 프랑스어 flaor '냄새, 향'에서). flavor의 더 이전 기원은 확실하지 않음.",
+  "file a claim": "file(프랑스어 filer '실로 꿰다' ← 라틴어 filum '실'; 서류를 실에 꿰어 보관하던 데서)과 claim(claim 참고)의 결합.",
+  "child abuse": "child(고대 영어 cild '아이') + abuse(abuse 참고)."
+};
+
+const ETYM_DERIVED = {
+  "evacuation": ["evacuate", "-ation: 명사형 어미"],
+  "serve as": ["serve", "as: '~로서'"],
+  "serving": ["serve", "-ing: 명사형 어미"],
+  "preservation": ["preserve", "-ation: 명사형 어미"],
+  "preservative": ["preserve", "-ative: 형용사·명사형 어미"],
+  "representation": ["represent", "-ation: 명사형 어미"],
+  "representative": ["represent", "-ative: 형용사·명사형 어미"],
+  "procrastination": ["procrastinate", "-ation: 명사형 어미"],
+  "urgent": ["urge", "-ent: 형용사형 어미"],
+  "urgency": ["urge", "-ency: 명사형 어미"],
+  "craving": ["crave", "-ing: 명사형 어미"],
+  "regulation": ["regulate", "-ation: 명사형 어미"],
+  "domestication": ["domesticate", "-ation: 명사형 어미"],
+  "savory": ["savor", "-y: 형용사형 어미"],
+  "deviated": ["deviate", "-ed: 형용사형(과거분사)"],
+  "measurement": ["measure", "-ment: 명사형 어미"],
+  "measurable": ["measure", "-able: '~할 수 있는'"],
+  "precedence": ["precede", "-ence: 명사형 어미"],
+  "precedent": ["precede", "-ent: 명사형 어미. '앞서 일어난 것 → 선례'"],
+  "fluctuation": ["fluctuate", "-ation: 명사형 어미"],
+  "prolonged": ["prolong", "-ed: 형용사형(과거분사)"],
+  "compilation": ["compile", "-ation: 명사형 어미"],
+  "concentration": ["concentrate", "-ation: 명사형 어미"],
+  "concentrated": ["concentrate", "-ed: 형용사형(과거분사)"],
+  "attachment": ["attach", "-ment: 명사형 어미"],
+  "attached": ["attach", "-ed: 형용사형(과거분사)"],
+  "consolidation": ["consolidate", "-ation: 명사형 어미"],
+  "compensation": ["compensate", "-ation: 명사형 어미"],
+  "pronunciation": ["pronounce", "-ation: 명사형 어미(철자가 pronounce와 조금 다름)"],
+  "dismissal": ["dismiss", "-al: 명사형 어미"],
+  "alternation": ["alternate", "-ation: 명사형 어미"],
+  "alternative": ["alternate", "-ive: 형용사·명사형 어미"],
+  "acclimate to": ["acclimate", "to: '~에'"],
+  "committed to": ["commit", "-ed: 형용사형(과거분사) + to: '~에'"],
+  "emergence": ["emerge", "-ence: 명사형 어미"],
+  "emerging": ["emerge", "-ing: 형용사형(현재분사)"],
+  "endurance": ["endure", "-ance: 명사형 어미"],
+  "enduring": ["endure", "-ing: 형용사형(현재분사)"],
+  "destruction": ["destroy", "-ion: 명사형 어미(라틴어 destructio에서)"],
+  "destructive": ["destroy", "-ive: 형용사형 어미"],
+  "confinement": ["confine", "-ment: 명사형 어미"],
+  "confined": ["confine", "-ed: 형용사형(과거분사)"],
+  "civilized": ["civilize", "-ed: 형용사형(과거분사)"],
+  "derivation": ["derive", "-ation: 명사형 어미"],
+  "derivative": ["derive", "-ative: 형용사·명사형 어미"],
+  "elevation": ["elevate", "-ation: 명사형 어미"],
+  "elevated": ["elevate", "-ed: 형용사형(과거분사)"],
+  "abandonment": ["abandon", "-ment: 명사형 어미"],
+  "coordination": ["coordinate", "-ation: 명사형 어미"],
+  "coordinator": ["coordinate", "-or: '~하는 사람'"],
+  "restoration": ["restore", "-ation: 명사형 어미"],
+  "authorization": ["authorize", "-ation: 명사형 어미"],
+  "speculation": ["speculate", "-ation: 명사형 어미"],
+  "speculative": ["speculate", "-ive: 형용사형 어미"],
+  "succession": ["succeed", "-ion: 명사형 어미"],
+  "successor": ["succeed", "-or: '~하는 사람'"],
+  "successive": ["succeed", "-ive: 형용사형 어미"],
+  "successful": ["success", "-ful: '~이 가득한'"],
+  "rehabilitation": ["rehabilitate", "-ation: 명사형 어미"],
+  "revival": ["revive", "-al: 명사형 어미"],
+  "flaunting": ["flaunt", "-ing: 형용사형(현재분사)"],
+  "disparagement": ["disparage", "-ment: 명사형 어미"],
+  "disparaging": ["disparage", "-ing: 형용사형(현재분사)"],
+  "confide in": ["confide", "in: '~에게'"],
+  "confidential": ["confide", "-ential: 형용사형 어미(라틴어 confidentia에서)"],
+  "constitution": ["constitute", "-ion: 명사형 어미"],
+  "constituent": ["constitute", "-ent: 명사·형용사형 어미"],
+  "contemplation": ["contemplate", "-ation: 명사형 어미"],
+  "devotion": ["devote", "-ion: 명사형 어미"],
+  "devoted": ["devote", "-ed: 형용사형(과거분사)"],
+  "devotee": ["devote", "-ee: '~을 당하는/하는 사람'"],
+  "enforcement": ["enforce", "-ment: 명사형 어미"],
+  "fabrication": ["fabricate", "-ation: 명사형 어미"],
+  "conviction": ["convict", "-ion: 명사형 어미"],
+  "condemnation": ["condemn", "-ation: 명사형 어미"],
+  "apprehension": ["apprehend", "-ion: 명사형 어미"],
+  "apprehensive": ["apprehend", "-ive: 형용사형 어미. '붙잡힐까 마음 졸이는 → 걱정되는'"],
+  "evasive": ["evade", "-ive: 형용사형 어미"],
+  "abusive": ["abuse", "-ive: 형용사형 어미"],
+  "accusation": ["accuse", "-ation: 명사형 어미"],
+  "accused": ["accuse", "-ed: 형용사형(과거분사)"],
+  "the accused": ["accuse", "-ed: 과거분사. 'the + 분사'로 '피고인'을 뜻함"],
+  "deterrent": ["deter", "-ent: 형용사·명사형 어미"],
+  "deliberation": ["deliberate", "-ation: 명사형 어미"],
+  "deliberately": ["deliberate", "-ly: 부사형 어미"],
+  "relieved": ["relieve", "-ed: 형용사형(과거분사)"],
+  "relief": ["relieve", "명사형(고대 프랑스어 relief)"],
+  "resistance": ["resist", "-ance: 명사형 어미"],
+  "resistant": ["resist", "-ant: 형용사형 어미"],
+  "anticipation": ["anticipate", "-ation: 명사형 어미"],
+  "anticipatory": ["anticipate", "-ory: 형용사형 어미"],
+  "sympathy": ["sympathize", "그리스어 sympatheia에서 바로 온 명사형"],
+  "sympathetic": ["sympathize", "-etic: 형용사형 어미"],
+  "generation": ["generate", "-ation: 명사형 어미"],
+  "generative": ["generate", "-ive: 형용사형 어미"],
+  "insertion": ["insert", "-ion: 명사형 어미"],
+  "merger": ["merge", "-er: 명사형 어미"],
+  "alleviation": ["alleviate", "-ation: 명사형 어미"],
+  "excavation": ["excavate", "-ation: 명사형 어미"],
+  "excavator": ["excavate", "-or: '~하는 사람/기계'"],
+  "suppressed": ["suppress", "-ed: 형용사형(과거분사)"],
+  "cramped": ["cramp", "-ed: 형용사형(과거분사)"],
+  "inspiration": ["inspire", "-ation: 명사형 어미"],
+  "inspirational": ["inspire", "-ational: 형용사형 어미"],
+  "inspiring": ["inspire", "-ing: 형용사형(현재분사)"],
+  "intriguing": ["intrigue", "-ing: 형용사형(현재분사)"],
+  "intrigued": ["intrigue", "-ed: 형용사형(과거분사)"],
+  "evolution": ["evolve", "-ution: 명사형 어미"],
+  "evolutionary": ["evolve", "-ary: 형용사형 어미"],
+  "endorsement": ["endorse", "-ment: 명사형 어미"],
+  "retaliation": ["retaliate", "-ation: 명사형 어미"]
+};
+
+function getEtymology(word) {
+  if (ETYM_ROOTS[word]) return ETYM_ROOTS[word];
+  const d = ETYM_DERIVED[word];
+  if (d && ETYM_ROOTS[d[0]]) {
+    return d[0] + "에서 파생 (" + d[1] + ").\n" + d[0] + " → " + ETYM_ROOTS[d[0]];
+  }
+  return null;
+}
+
+const QUOTES = [
+  { text: "탁월함은 하나의 행위가 아니라 습관이다.", author: "아리스토텔레스" },
+  { text: "배우고 때때로 익히면 또한 기쁘지 아니한가.", author: "공자" },
+  { text: "오늘 할 수 있는 일을 내일로 미루지 마라.", author: "벤저민 프랭클린" },
+  { text: "아는 것을 안다고 하고 모르는 것을 모른다고 하는 것, 그것이 아는 것이다.", author: "공자" },
+  { text: "투자한 지식이 가장 큰 이자를 낳는다.", author: "벤저민 프랭클린" }
+];
+
+let state = null;
+let saveTimer = null;
+
+function todayStr(d = new Date()) {
+  return d.toISOString().slice(0, 10);
+}
+function nowISO() { return new Date().toISOString(); }
+function addMinutes(min) { return new Date(Date.now() + min * 60000).toISOString(); }
+function addDays(days) { return new Date(Date.now() + days * 86400000).toISOString(); }
+
+function defaultState() {
+  return {
+    words: STARTER_WORDS,
+    studyDays: {},
+    newDoneToday: { date: todayStr(), ids: [] },
+    testQueue: { date: todayStr(), ids: [] }
+  };
+}
+
+async function loadState() {
+  try {
+    const res = await window.storage.get(STORAGE_KEY, false);
+    state = res ? JSON.parse(res.value) : defaultState();
+  } catch (e) {
+    state = defaultState();
+  }
+  rolloverDaily();
+}
+
+function persist() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try { await window.storage.set(STORAGE_KEY, JSON.stringify(state), false); }
+    catch (e) {}
+  }, 150);
+}
+
+function rolloverDaily() {
+  const t = todayStr();
+  if (state.newDoneToday.date !== t) state.newDoneToday = { date: t, ids: [] };
+  if (state.testQueue.date !== t) state.testQueue = { date: t, ids: [] };
+}
+
+function markStudyDay() {
+  state.studyDays[todayStr()] = true;
+}
+
+function dueReviewWords() {
+  const now = Date.now();
+  return state.words.filter(w => w.status === "learning" && w.next_review && new Date(w.next_review).getTime() <= now);
+}
+function remainingNewWords() {
+  return state.words.filter(w => w.status === "new");
+}
+function newQuotaLeft() {
+  return Math.max(0, NEW_CARDS_PER_DAY - state.newDoneToday.ids.length);
+}
+function testQueueWords() {
+  return state.testQueue.ids.map(id => state.words.find(w => w.word_id === id)).filter(Boolean);
+}
+
+function evaluate(word, grade) {
+  const wasNew = word.status === "new";
+  const today = todayStr();
+  if (grade === "hard") {
+    word.interval_days = 0;
+    word.ease_factor = 2.5;
+    word.next_review = addMinutes(10);
+    word.status = "learning";
+    if (!state.testQueue.ids.includes(word.word_id)) state.testQueue.ids.push(word.word_id);
+  } else if (grade === "normal") {
+    word.status = `test:${today}`;
+    if (!state.testQueue.ids.includes(word.word_id)) state.testQueue.ids.push(word.word_id);
+  } else if (grade === "easy") {
+    const iv = word.interval_days;
+    const next = iv === 0 ? 3 : iv === 3 ? 7 : iv === 7 ? 14 : Math.round(iv * (word.ease_factor || 2.5));
+    word.interval_days = next;
+    word.ease_factor = (word.ease_factor || 2.5) + 1;
+    word.next_review = addDays(next);
+    word.status = "learning";
+    state.testQueue.ids = state.testQueue.ids.filter(id => id !== word.word_id);
+  }
+  word.review_count = (word.review_count || 0) + 1;
+  word.last_reviewed = nowISO();
+  if (wasNew && !state.newDoneToday.ids.includes(word.word_id)) {
+    state.newDoneToday.ids.push(word.word_id);
+  }
+  markStudyDay();
+  persist();
+}
+
+function retentionPct(word) {
+  if (!word.last_reviewed) return 0;
+  const elapsedH = (Date.now() - new Date(word.last_reviewed).getTime()) / 3600000;
+  const S = Math.max(word.interval_days, 0.1) * 24;
+  const pct = Math.exp(-elapsedH / S) * 100;
+  return Math.max(0, Math.min(100, Math.round(pct)));
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  u.rate = 0.92;
+  const voices = speechSynthesis.getVoices();
+  const enVoice = voices.find(v => v.lang === "en-US") || voices.find(v => v.lang.startsWith("en"));
+  if (enVoice) u.voice = enVoice;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+// ---------- Router / session state ----------
+let view = "home"; // home | study
+let session = { mode: null, queue: [], idx: 0, flipped: false, total: 0, addOpen: false, etymOpen: false };
+
+function startSession(mode) {
+  let pool;
+  if (mode === "review") pool = dueReviewWords();
+  else if (mode === "new") pool = remainingNewWords().slice(0, newQuotaLeft());
+  else pool = testQueueWords();
+  if (pool.length === 0) return;
+  session = { mode, queue: pool, idx: 0, flipped: false, total: pool.length, addOpen: false, etymOpen: false };
+  view = "study";
+  render();
+}
+
+function currentCard() {
+  return session.queue[session.idx];
+}
+
+function gradeCard(grade) {
+  const w = currentCard();
+  evaluate(w, grade);
+  session.etymOpen = false;
+  if (session.idx + 1 >= session.queue.length) {
+    view = "home";
+  } else {
+    session.idx += 1;
+    session.flipped = false;
+  }
+  render();
+}
+
+function flipCard() {
+  session.flipped = !session.flipped;
+  session.etymOpen = false;
+  render();
+}
+
+function toggleEtym() {
+  session.etymOpen = !session.etymOpen;
+  render();
+}
+
+function weekDates() {
+  const now = new Date();
+  const dow = now.getDay();
+  const sunday = new Date(now);
+  sunday.setDate(now.getDate() - dow);
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(sunday);
+    d.setDate(sunday.getDate() + i);
+    days.push(d);
+  }
+  return days;
+}
+
+function monthCount() {
+  const now = new Date();
+  const prefix = now.toISOString().slice(0, 7);
+  return Object.keys(state.studyDays).filter(d => d.startsWith(prefix) && state.studyDays[d]).length;
+}
+
+// ---------- Rendering ----------
+const DOW_KR = ["일", "월", "화", "수", "목", "금", "토"];
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function renderHome() {
+  const days = weekDates();
+  const todayKey = todayStr();
+  const reviewCount = dueReviewWords().length;
+  const newCount = Math.min(newQuotaLeft(), remainingNewWords().length);
+  const testCount = testQueueWords().length;
+  const quote = QUOTES[new Date().getDate() % QUOTES.length];
+
+  return `
+  <div class="px-5 pt-6">
+    <div class="flex items-start justify-between mb-5">
+      <div>
+        <h1 class="font-display text-2xl font-semibold text-[#2B2A27]">TEPS 단어장</h1>
+        <p class="text-sm text-[#8A8778] mt-1">이번 달 공부한 날 <span class="font-semibold text-[#D8375A]">${monthCount()}일</span></p>
+      </div>
+      <button onclick="session.addOpen=true; render()" class="flex items-center gap-1 bg-[#2B2A27] text-white text-sm font-medium px-3 py-2 rounded-xl active:scale-95 transition">
+        <i data-lucide="plus" class="w-4 h-4"></i> 단어 추가
+      </button>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 mb-5 border border-[#EDEAE1]">
+      <p class="text-xs text-[#8A8778] mb-3 font-medium">이번 주 학습</p>
+      <div class="flex justify-between">
+        ${days.map(d => {
+          const key = todayStr(d);
+          const studied = !!state.studyDays[key];
+          const isToday = key === todayKey;
+          return `
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-[11px] ${isToday ? 'text-[#2B2A27] font-semibold' : 'text-[#B3AF9F]'}">${DOW_KR[d.getDay()]}</span>
+            <i data-lucide="heart" class="w-5 h-5 ${studied ? 'heart-active' : 'heart-inactive'}" ${studied ? 'fill="currentColor"' : ''}></i>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <button onclick="startSession('review')" ${reviewCount === 0 ? "disabled" : ""}
+        class="w-full flex items-center justify-between bg-white border border-[#EDEAE1] rounded-2xl px-4 py-4 ${reviewCount === 0 ? 'opacity-50' : 'active:scale-[0.98]'} transition">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#FCEBEB] flex items-center justify-center"><i data-lucide="refresh-cw" class="w-5 h-5 text-[#993C1D]"></i></div>
+          <div class="text-left">
+            <p class="font-semibold text-[#2B2A27] text-sm">1단계 복습</p>
+            <p class="text-xs text-[#8A8778]">망각곡선에 따른 복습</p>
+          </div>
+        </div>
+        <span class="text-lg font-semibold text-[#2B2A27]">${reviewCount}</span>
+      </button>
+
+      <button onclick="startSession('new')" ${newCount === 0 ? "disabled" : ""}
+        class="w-full flex items-center justify-between bg-white border border-[#EDEAE1] rounded-2xl px-4 py-4 ${newCount === 0 ? 'opacity-50' : 'active:scale-[0.98]'} transition">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#E6F1FB] flex items-center justify-center"><i data-lucide="sparkles" class="w-5 h-5 text-[#0C447C]"></i></div>
+          <div class="text-left">
+            <p class="font-semibold text-[#2B2A27] text-sm">2단계 신규</p>
+            <p class="text-xs text-[#8A8778]">오늘 최대 ${NEW_CARDS_PER_DAY}개</p>
+          </div>
+        </div>
+        <span class="text-lg font-semibold text-[#2B2A27]">${newCount}</span>
+      </button>
+
+      <button onclick="startSession('test')" ${testCount === 0 ? "disabled" : ""}
+        class="w-full flex items-center justify-between bg-white border border-[#EDEAE1] rounded-2xl px-4 py-4 ${testCount === 0 ? 'opacity-50' : 'active:scale-[0.98]'} transition">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#FAEEDA] flex items-center justify-center"><i data-lucide="clipboard-check" class="w-5 h-5 text-[#854F0B]"></i></div>
+          <div class="text-left">
+            <p class="font-semibold text-[#2B2A27] text-sm">3단계 마감 테스트</p>
+            <p class="text-xs text-[#8A8778]">오늘 애매/모름 재시험</p>
+          </div>
+        </div>
+        <span class="text-lg font-semibold text-[#2B2A27]">${testCount}</span>
+      </button>
+    </div>
+
+    <p class="text-center text-xs text-[#B3AF9F] mt-8 leading-relaxed">"${quote.text}"<br/>— ${quote.author}</p>
+  </div>
+  `;
+}
+
+function renderStudy() {
+  const w = currentCard();
+  if (!w) { view = "home"; return renderHome(); }
+  const progress = Math.round(((session.idx) / session.total) * 100);
+  const retention = retentionPct(w);
+
+  return `
+  <div class="px-5 pt-6">
+    <div class="flex items-center justify-between mb-4">
+      <button onclick="view='home'; render()" class="text-[#8A8778]"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <p class="text-sm font-medium text-[#8A8778]">${session.idx + 1} / ${session.total}</p>
+      <div class="w-5"></div>
+    </div>
+    <div class="w-full h-1.5 bg-[#EDEAE1] rounded-full mb-6 overflow-hidden">
+      <div class="h-full bg-[#2B2A27] rounded-full transition-all" style="width:${progress}%"></div>
+    </div>
+
+    <div class="card-scene">
+      <div class="card-flip ${session.flipped ? 'flipped' : ''}">
+        <div class="card-face bg-white border border-[#EDEAE1] px-6 py-8 justify-between">
+          <div>
+            <p class="text-xs text-[#B3AF9F] mb-2">${w.phonetic}</p>
+            <h2 class="font-display text-4xl font-semibold text-[#2B2A27] mb-2">${escapeHtml(w.word)}</h2>
+            <p class="text-sm text-[#8A8778]">${escapeHtml(w.collocation)}</p>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] text-[#B3AF9F]">기억 상태</span>
+              <span class="text-[11px] text-[#B3AF9F]">${retention}%</span>
+            </div>
+            <div class="w-full h-1.5 bg-[#EDEAE1] rounded-full overflow-hidden mb-5">
+              <div class="h-full bg-[#639922] rounded-full" style="width:${retention}%"></div>
+            </div>
+            <button onclick="flipCard()" class="w-full bg-[#2B2A27] text-white text-sm font-medium py-3 rounded-xl active:scale-[0.98] transition">카드 뒤집기</button>
+          </div>
+        </div>
+
+        <div class="card-face card-back bg-white border border-[#EDEAE1] px-6 py-6 justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-2xl font-semibold text-[#2B2A27]">${escapeHtml(w.word)}</h3>
+              <div class="flex items-center gap-2">
+                ${getEtymology(w.word) ? `
+                <button onclick="toggleEtym()" class="h-9 px-3 rounded-full bg-[#FAEEDA] flex items-center gap-1 active:scale-90 transition" aria-label="어원 보기">
+                  <i data-lucide="book-open" class="w-4 h-4 text-[#854F0B]"></i>
+                  <span class="text-xs font-medium text-[#633806]">어원</span>
+                </button>` : ""}
+                <button onclick="speak('${w.word.replace(/'/g, "\\'")}')" class="w-9 h-9 rounded-full bg-[#E6F1FB] flex items-center justify-center active:scale-90 transition" aria-label="발음 듣기">
+                  <i data-lucide="volume-2" class="w-4 h-4 text-[#0C447C]"></i>
+                </button>
+              </div>
+            </div>
+            <p class="text-xs text-[#8A8778] mb-4">${escapeHtml(w.collocation)}</p>
+            <p class="text-base font-medium text-[#2B2A27] mb-4">${escapeHtml(w.korean_def)}</p>
+            <div class="bg-[#F7F5F0] rounded-xl p-3">
+              <p class="text-sm text-[#2B2A27] mb-1 leading-relaxed">${escapeHtml(w.example_en)}</p>
+              <p class="text-xs text-[#8A8778] leading-relaxed">${escapeHtml(w.example_kr)}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <button onclick="gradeCard('easy')" class="flex flex-col items-center gap-1 bg-[#EAF3DE] rounded-xl py-3 active:scale-95 transition">
+              <span class="text-sm font-semibold text-[#27500A]">Easy</span>
+              <span class="text-[10px] text-[#3B6D11]">쉬움</span>
+            </button>
+            <button onclick="gradeCard('normal')" class="flex flex-col items-center gap-1 bg-[#FAEEDA] rounded-xl py-3 active:scale-95 transition">
+              <span class="text-sm font-semibold text-[#633806]">Normal</span>
+              <span class="text-[10px] text-[#854F0B]">애매함</span>
+            </button>
+            <button onclick="gradeCard('hard')" class="flex flex-col items-center gap-1 bg-[#FCEBEB] rounded-xl py-3 active:scale-95 transition">
+              <span class="text-sm font-semibold text-[#791F1F]">Hard</span>
+              <span class="text-[10px] text-[#A32D2D]">모름</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  `;
+}
+
+function renderEtymModal() {
+  if (view !== "study" || !session.etymOpen) return "";
+  const w = currentCard();
+  if (!w) return "";
+  const text = getEtymology(w.word);
+  if (!text) return "";
+  const body = escapeHtml(text).replace(/\n/g, "<br/>");
+  return `
+  <div class="fixed inset-0 bg-black/45 flex items-end sm:items-center justify-center z-50 px-4 pb-4" onclick="toggleEtym()">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="book-open" class="w-4 h-4 text-[#854F0B]"></i>
+          <h3 class="font-display text-lg font-semibold text-[#2B2A27]">${escapeHtml(w.word)} 어원</h3>
+        </div>
+        <button onclick="toggleEtym()" class="text-[#8A8778]" aria-label="닫기"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-sm text-[#2B2A27] leading-relaxed">${body}</p>
+      <p class="text-[11px] text-[#B3AF9F] mt-4 leading-relaxed">어근 분석을 바탕으로 정리한 내용이에요. '확실하지 않음'이라고 적힌 단어는 사전에서도 기원이 분명하지 않은 경우예요.</p>
+    </div>
+  </div>
+  `;
+}
+
+function renderAddModal() {
+  if (!session.addOpen) return "";
+  return `
+  <div class="fixed inset-0 bg-black/45 flex items-center justify-center z-50 px-5" style="min-height:100vh;">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm">
+      <h3 class="font-display text-lg font-semibold text-[#2B2A27] mb-4">새 단어 추가</h3>
+      <div class="flex flex-col gap-3">
+        <input id="f_word" placeholder="단어 (예: resilient)" class="border border-[#EDEAE1] rounded-xl px-3 py-2 text-sm" />
+        <input id="f_collo" placeholder="짝꿍 표현 (예: resilient economy)" class="border border-[#EDEAE1] rounded-xl px-3 py-2 text-sm" />
+        <input id="f_phon" placeholder="발음 기호 (예: /rɪˈzɪliənt/)" class="border border-[#EDEAE1] rounded-xl px-3 py-2 text-sm" />
+        <input id="f_def" placeholder="한글 뜻 (예: 회복력 있는)" class="border border-[#EDEAE1] rounded-xl px-3 py-2 text-sm" />
+        <input id="f_ex_en" placeholder="영어 예문" class="border border-[#EDEAE1] rounded-xl px-3 py-2 text-sm" />
+        <input id="f_ex_kr" placeholder="예문 해석" class="border border-[#EDEAE1] rounded-xl px-3 py-2 text-sm" />
+        <p id="f_error" class="text-xs text-[#993C1D] hidden">단어와 한글 뜻은 꼭 입력해주세요.</p>
+        <div class="flex gap-2 mt-2">
+          <button onclick="session.addOpen=false; render()" class="flex-1 border border-[#EDEAE1] rounded-xl py-2 text-sm font-medium text-[#8A8778]">취소</button>
+          <button onclick="submitAdd()" class="flex-1 bg-[#2B2A27] text-white rounded-xl py-2 text-sm font-medium">추가하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  `;
+}
+
+function submitAdd() {
+  const word = document.getElementById("f_word").value.trim();
+  const def = document.getElementById("f_def").value.trim();
+  if (!word || !def) {
+    document.getElementById("f_error").classList.remove("hidden");
+    return;
+  }
+  const collo = document.getElementById("f_collo").value.trim();
+  const phon = document.getElementById("f_phon").value.trim();
+  const exEn = document.getElementById("f_ex_en").value.trim();
+  const exKr = document.getElementById("f_ex_kr").value.trim();
+  if (state.words.some(w => w.word.toLowerCase() === word.toLowerCase())) {
+    document.getElementById("f_error").textContent = "이미 등록된 단어예요.";
+    document.getElementById("f_error").classList.remove("hidden");
+    return;
+  }
+  state.words.push({
+    word_id: "w" + Date.now(),
+    word, collocation: collo, phonetic: phon, korean_def: def,
+    example_en: exEn, example_kr: exKr,
+    interval_days: 0, next_review: null, ease_factor: 2.5,
+    review_count: 0, last_reviewed: null, status: "new"
+  });
+  persist();
+  session.addOpen = false;
+  render();
+}
+
+function render() {
+  const root = document.getElementById("app");
+  let html = view === "study" ? renderStudy() : renderHome();
+  html += renderAddModal();
+  html += renderEtymModal();
+  root.innerHTML = html;
+  if (window.lucide) lucide.createIcons();
+}
+
+if ("speechSynthesis" in window) {
+  speechSynthesis.onvoiceschanged = () => {};
+}
+
+loadState().then(render);
+</script>
+</body>
+</html>
